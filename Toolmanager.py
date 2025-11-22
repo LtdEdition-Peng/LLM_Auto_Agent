@@ -24,6 +24,21 @@ class ToolManager:
                 hasattr(attr, '__module__') and 
                 attr.__module__ == "agent_tools"):
                 self.tools[attr_name] = attr
+        
+        # 尝试注册数据库工具（可选）
+        try:
+            from AgentConfig import AgentConfig
+            config = AgentConfig()
+            if config.enable_database:
+                from database_agent_tools import register_database_tools
+                register_database_tools(self)
+                print("[系统] 数据库工具注册成功")
+            else:
+                print("[系统] 数据库功能已禁用，跳过数据库工具注册")
+        except ImportError:
+            print("[系统] 数据库工具模块未找到，跳过数据库工具注册")
+        except Exception as e:
+            print(f"[系统] 数据库工具注册失败: {e}")
 
     def parse_action_list(self, action_list: List[Dict[str, Any]]) -> List[Tuple[str, Dict[str, Any]]]:
         """
@@ -120,7 +135,7 @@ class ToolManager:
         
         for tool_name, params in parsed_actions:
             try:
-                result = self.execute_tool(tool_name, params)
+                result = self.tools[tool_name](**params)
                 results.append(result)
             except Exception as e:
                 # 记录错误但继续执行其他工具
@@ -156,4 +171,3 @@ class ToolManager:
     def list_tools(self) -> List[str]:
         """返回所有已注册工具的名称列表"""
         return list(self.tools.keys())
-
